@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Neon Schedule</string>
+    <string name="widget_small_label">Расписание 4×2</string>
+    <string name="widget_large_label">Расписание 4×4</string>
+    <string name="widget_small_desc">Текущая пара, обратный отсчёт и следующая пара</string>
+    <string name="widget_large_desc">Текущая пара, следующая пара и расписание на день</string>
+</resources>
