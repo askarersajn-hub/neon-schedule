@@ -35,10 +35,10 @@ object WidgetUpdater {
         val large = mgr.getAppWidgetIds(ComponentName(app, LargeWidgetProvider::class.java))
 
         if (small.isNotEmpty()) {
-            mgr.updateAppWidget(small, WidgetRenderer.small(app, state, store.palette, hw))
+            mgr.updateAppWidget(small, WidgetRenderer.small(app, state, store.widgetColor, hw))
         }
         if (large.isNotEmpty()) {
-            mgr.updateAppWidget(large, WidgetRenderer.large(app, state, store.palette, hw))
+            mgr.updateAppWidget(large, WidgetRenderer.large(app, state, store.widgetColor, hw))
         }
 
         val nextNotification = Notifier.process(app, now)

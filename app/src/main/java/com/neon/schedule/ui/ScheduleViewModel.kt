@@ -12,6 +12,7 @@ import com.neon.schedule.data.Lesson
 import com.neon.schedule.data.PaletteColors
 import com.neon.schedule.data.Palettes
 import com.neon.schedule.data.ScheduleStore
+import com.neon.schedule.data.WidgetColors
 import com.neon.schedule.widget.WidgetUpdater
 import java.time.LocalDate
 
@@ -25,6 +26,9 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     var paletteIndex by mutableIntStateOf(store.palette)
+        private set
+
+    var widgetColorIndex by mutableIntStateOf(store.widgetColor)
         private set
 
     var leadDays by mutableIntStateOf(store.leadDays)
@@ -73,6 +77,12 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
     fun changePalette(index: Int) {
         paletteIndex = index
         store.palette = index
+        WidgetUpdater.updateAll(getApplication())
+    }
+
+    fun changeWidgetColor(index: Int) {
+        widgetColorIndex = index.coerceIn(0, WidgetColors.all.lastIndex)
+        store.widgetColor = widgetColorIndex
         WidgetUpdater.updateAll(getApplication())
     }
 

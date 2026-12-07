@@ -75,6 +75,42 @@ object Palettes {
     fun get(index: Int): PaletteColors = all.getOrElse(index) { all[0] }
 }
 
+/** Цвет оформления виджетов (акценты, рамка, таймер). */
+data class WidgetColor(val name: String, val color: Int) {
+    /** Светлый оттенок для второстепенных акцентных надписей. */
+    val soft: Int get() = blend(color, 0xFFFFFFFF.toInt(), 0.35f)
+
+    /** Тот же цвет с заданной прозрачностью (0..255). */
+    fun withAlpha(alpha: Int): Int = (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
+
+    private fun blend(a: Int, b: Int, t: Float): Int {
+        fun ch(shift: Int): Int {
+            val x = (a shr shift) and 0xFF
+            val y = (b shr shift) and 0xFF
+            return (x + (y - x) * t).toInt().coerceIn(0, 255)
+        }
+        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+}
+
+object WidgetColors {
+    val all: List<WidgetColor> = listOf(
+        WidgetColor("Фиолетовый", 0xFF9B5CFF.toInt()),
+        WidgetColor("Циан", 0xFF00E5FF.toInt()),
+        WidgetColor("Изумрудный", 0xFF10E58A.toInt()),
+        WidgetColor("Янтарный", 0xFFFFB300.toInt()),
+        WidgetColor("Коралловый", 0xFFFF6B5E.toInt()),
+        WidgetColor("Розовый", 0xFFFF4DA6.toInt()),
+        WidgetColor("Синий", 0xFF4D8DFF.toInt()),
+        WidgetColor("Лаймовый", 0xFFB6F23A.toInt())
+    )
+
+    /** Циан — как было раньше у виджетов. */
+    const val DEFAULT_INDEX = 1
+
+    fun get(index: Int): WidgetColor = all.getOrElse(index) { all[DEFAULT_INDEX] }
+}
+
 object Fmt {
     val DAYS_FULL = listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
     val DAYS_SHORT = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")

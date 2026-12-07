@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.neon.schedule.data.Palettes
+import com.neon.schedule.data.WidgetColor
+import com.neon.schedule.data.WidgetColors
 
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
@@ -99,6 +102,50 @@ private fun Chip(
 }
 
 @Composable
+private fun ColorSwatch(
+    wc: WidgetColor,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val c = Color(wc.color)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .border(
+                    width = if (selected) 3.dp else 1.dp,
+                    color = if (selected) Color.White else Color(0x33FFFFFF),
+                    shape = CircleShape
+                )
+                .padding(5.dp)
+                .clip(CircleShape)
+                .background(c),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Text("✓", color = Neon.Bg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            wc.name,
+            color = if (selected) Color.White else Neon.Gray,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 fun SettingsScreen(vm: ScheduleViewModel) {
     val ctx = LocalContext.current
     var confirmReset by remember { mutableStateOf(false) }
@@ -136,7 +183,33 @@ fun SettingsScreen(vm: ScheduleViewModel) {
                 }
             }
             Text(
-                "Цвет применяется в приложении и в виджетах.",
+                "Цвет применяется в приложении.",
+                color = Neon.Gray,
+                fontSize = 12.sp
+            )
+        }
+
+        SectionCard("Цвет виджета") {
+            val colors = WidgetColors.all
+            colors.chunked(4).forEachIndexed { rowIdx, rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowItems.forEachIndexed { colIdx, wc ->
+                        val index = rowIdx * 4 + colIdx
+                        ColorSwatch(
+                            wc = wc,
+                            selected = vm.widgetColorIndex == index,
+                            modifier = Modifier.weight(1f),
+                            onClick = { vm.changeWidgetColor(index) }
+                        )
+                    }
+                }
+            }
+            Text(
+                "Таймер, рамка и акценты обоих виджетов. Выбрано: " +
+                    WidgetColors.get(vm.widgetColorIndex).name + ".",
                 color = Neon.Gray,
                 fontSize = 12.sp
             )

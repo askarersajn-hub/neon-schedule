@@ -56,6 +56,14 @@ class ScheduleStore(context: Context) {
             prefs.edit().putInt(KEY_PALETTE, value).apply()
         }
 
+    /** Индекс цвета виджетов (см. WidgetColors). */
+    var widgetColor: Int
+        get() = prefs.getInt(KEY_WIDGET_COLOR, WidgetColors.DEFAULT_INDEX)
+            .coerceIn(0, WidgetColors.all.lastIndex)
+        set(value) {
+            prefs.edit().putInt(KEY_WIDGET_COLOR, value.coerceIn(0, WidgetColors.all.lastIndex)).apply()
+        }
+
     /** За сколько дней до пары показывать задания: 1 или 2. */
     var leadDays: Int
         get() = prefs.getInt(KEY_LEAD, 1).coerceIn(1, 2)
@@ -74,6 +82,7 @@ class ScheduleStore(context: Context) {
         const val KEY_LESSONS = "lessons"
         const val KEY_HOMEWORK = "homework"
         const val KEY_PALETTE = "palette"
+        const val KEY_WIDGET_COLOR = "widget_color"
         const val KEY_LEAD = "lead"
         const val KEY_POSTED = "posted"
     }
