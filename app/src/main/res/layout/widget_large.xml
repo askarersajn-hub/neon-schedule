@@ -80,7 +80,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:textColor="#00E5FF"
-                android:textSize="28sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -92,7 +92,7 @@
         android:background="@drawable/card_bg"
         android:orientation="vertical"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="8dp">
+        android:paddingVertical="6dp">
 
         <TextView
             android:id="@+id/tv_next"
@@ -101,7 +101,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="#9B5CFF"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
@@ -111,6 +111,25 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="#8A94A8"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tv_hw1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_hw2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#FFFFFF"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -118,8 +137,7 @@
         android:id="@+id/tv_list_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="2dp"
+        android:layout_marginTop="8dp"
         android:textColor="#8A94A8"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -130,7 +148,6 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:paddingVertical="1dp"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
 
@@ -140,7 +157,6 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:paddingVertical="1dp"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
 
@@ -150,7 +166,6 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:paddingVertical="1dp"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
 
@@ -160,7 +175,6 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:paddingVertical="1dp"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
 
@@ -170,27 +184,6 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:paddingVertical="1dp"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp" />
-
-    <TextView
-        android:id="@+id/row6"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:paddingVertical="1dp"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp" />
-
-    <TextView
-        android:id="@+id/row7"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:paddingVertical="1dp"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
 </LinearLayout>

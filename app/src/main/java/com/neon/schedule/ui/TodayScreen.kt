@@ -1,6 +1,7 @@
 package com.neon.schedule.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,12 +12,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,10 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.neon.schedule.R
+import com.neon.schedule.data.DueHomework
 import com.neon.schedule.data.Fmt
 import com.neon.schedule.data.Lesson
 import com.neon.schedule.data.ScheduleLogic
@@ -56,6 +63,7 @@ fun TodayScreen(vm: ScheduleViewModel) {
     val accent = vm.accent
     val second = vm.accent2
     val nowMs = now.toInstant().toEpochMilli()
+    val due = ScheduleLogic.dueHomework(vm.lessons, vm.homework, now, vm.leadDays)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -63,14 +71,27 @@ fun TodayScreen(vm: ScheduleViewModel) {
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         item {
-            Column {
-                Text(
-                    Fmt.DAYS_FULL[state.today.value - 1],
-                    color = Color.White,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(id = R.drawable.univo_logo),
+                    contentDescription = "UNIVO",
+                    modifier = Modifier.size(48.dp)
                 )
-                Text(Fmt.date(now.toLocalDate()), color = Neon.Gray, fontSize = 14.sp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        "UNIVO",
+                        color = accent,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "${Fmt.DAYS_FULL[state.today.value - 1]}, " +
+                            "%02d.%02d.%d".format(now.dayOfMonth, now.monthValue, now.year),
+                        color = Neon.Gray,
+                        fontSize = 13.sp
+                    )
+                }
             }
         }
 
@@ -141,6 +162,24 @@ fun TodayScreen(vm: ScheduleViewModel) {
             }
         }
 
+        if (due.isNotEmpty()) {
+            item {
+                Text(
+                    "Задания на ближайшие дни",
+                    color = Neon.Gray,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            items(due, key = { "${it.lesson.id}|${it.date}" }) { d ->
+                HomeworkRow(
+                    item = d,
+                    accent = accent,
+                    onToggle = { vm.toggleDone(d.lesson.id, d.date) }
+                )
+            }
+        }
+
         item {
             val header = when {
                 state.listLessons.isEmpty() -> "Расписание пусто"
@@ -158,6 +197,47 @@ fun TodayScreen(vm: ScheduleViewModel) {
                 current = isToday && state.status == Status.LESSON && state.current?.id == l.id,
                 past = isToday && state.secOfDay >= l.endMin * 60
             )
+        }
+    }
+}
+
+@Composable
+fun HomeworkRow(item: DueHomework, accent: Color, onToggle: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Neon.Card),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.3f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = item.done,
+                onCheckedChange = { onToggle() },
+                colors = CheckboxDefaults.colors(
+                    checkedColor = accent,
+                    checkmarkColor = Neon.Bg,
+                    uncheckedColor = Neon.Gray
+                )
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${ScheduleLogic.dayLabel(item.daysUntil)} · ${item.lesson.title}",
+                    color = accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    item.text,
+                    color = if (item.done) Neon.Gray else Color.White,
+                    fontSize = 15.sp
+                )
+                if (item.lesson.teacher.isNotBlank()) {
+                    Text(item.lesson.teacher, color = Neon.Gray, fontSize = 12.sp)
+                }
+            }
         }
     }
 }
@@ -198,6 +278,9 @@ fun LessonCard(
                 val sub = Fmt.join(Fmt.room(lesson), lesson.type, lesson.note)
                 if (sub.isNotBlank()) {
                     Text(sub, color = Neon.Gray, fontSize = 12.sp)
+                }
+                if (lesson.teacher.isNotBlank()) {
+                    Text(lesson.teacher, color = Neon.Gray, fontSize = 12.sp)
                 }
             }
         }

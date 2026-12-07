@@ -10,34 +10,40 @@ import android.content.Context
 import android.content.Intent
 import com.neon.schedule.data.ScheduleLogic
 import com.neon.schedule.data.ScheduleStore
+import com.neon.schedule.notify.Notifier
 import java.time.ZonedDateTime
 
 object WidgetUpdater {
     const val ACTION_REFRESH = "com.neon.schedule.REFRESH"
 
     /**
-     * Перерисовывает все виджеты и ставит один будильник на ближайшую смену состояния
-     * (конец пары / начало следующей / полночь). Между этими моментами обратный отсчёт
-     * считает сама система (Chronometer), поэтому батарея почти не расходуется.
+     * Перерисовывает виджеты, показывает наступившие уведомления и ставит один будильник
+     * на ближайшее событие (смена пары, уведомление или полночь). Обратный отсчёт считает
+     * системный Chronometer, поэтому между событиями батарея почти не тратится.
      */
     fun updateAll(context: Context) {
         val app = context.applicationContext
-        val mgr = AppWidgetManager.getInstance(app)
+        val now = ZonedDateTime.now()
         val store = ScheduleStore(app)
-        val state = ScheduleLogic.compute(store.load(), ZonedDateTime.now())
-        val accent = store.accent
+        val lessons = store.loadLessons()
+        val state = ScheduleLogic.compute(lessons, now)
+        val hw = ScheduleLogic.dueHomework(lessons, store.loadHomework(), now, store.leadDays)
+            .filter { !it.done }
 
+        val mgr = AppWidgetManager.getInstance(app)
         val small = mgr.getAppWidgetIds(ComponentName(app, SmallWidgetProvider::class.java))
         val large = mgr.getAppWidgetIds(ComponentName(app, LargeWidgetProvider::class.java))
 
         if (small.isNotEmpty()) {
-            mgr.updateAppWidget(small, WidgetRenderer.small(app, state, accent))
+            mgr.updateAppWidget(small, WidgetRenderer.small(app, state, store.palette, hw))
         }
         if (large.isNotEmpty()) {
-            mgr.updateAppWidget(large, WidgetRenderer.large(app, state, accent))
+            mgr.updateAppWidget(large, WidgetRenderer.large(app, state, store.palette, hw))
         }
 
-        schedule(app, if (small.isEmpty() && large.isEmpty()) null else state.refreshAtMillis + 300L)
+        val nextNotification = Notifier.process(app, now)
+        val trigger = listOfNotNull(state.refreshAtMillis + 300L, nextNotification).minOrNull() ?: return
+        schedule(app, trigger)
     }
 
     private fun pendingIntent(context: Context): PendingIntent =
@@ -48,13 +54,9 @@ object WidgetUpdater {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-    private fun schedule(context: Context, triggerAtMillis: Long?) {
+    private fun schedule(context: Context, triggerAtMillis: Long) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = pendingIntent(context)
-        if (triggerAtMillis == null) {
-            am.cancel(pi)
-            return
-        }
         try {
             if (am.canScheduleExactAlarms()) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
@@ -67,7 +69,7 @@ object WidgetUpdater {
     }
 }
 
-/** Срабатывает по будильнику, после перезагрузки, смены времени/часового пояса и обновления приложения. */
+/** Срабатывает по будильнику, после перезагрузки, смены времени и обновления приложения. */
 class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         WidgetUpdater.updateAll(context)

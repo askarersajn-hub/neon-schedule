@@ -1,7 +1,6 @@
 package com.neon.schedule.data
 
 import org.json.JSONObject
-import java.time.LocalDate
 import java.util.Locale
 
 /** Одна пара. day: 1 = понедельник ... 7 = воскресенье; время в минутах от полуночи. */
@@ -13,6 +12,7 @@ data class Lesson(
     val title: String,
     val type: String,
     val room: String,
+    val teacher: String = "",
     val note: String = ""
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -23,6 +23,7 @@ data class Lesson(
         put("title", title)
         put("type", type)
         put("room", room)
+        put("teacher", teacher)
         put("note", note)
     }
 
@@ -35,22 +36,43 @@ data class Lesson(
             title = o.getString("title"),
             type = o.optString("type"),
             room = o.optString("room"),
+            teacher = o.optString("teacher"),
             note = o.optString("note")
         )
     }
 }
 
-object Palette {
-    val BG = 0xFF090D18.toInt()
-    val CARD = 0xFF141D30.toInt()
-    val CYAN = 0xFF00E5FF.toInt()
-    val VIOLET = 0xFF9B5CFF.toInt()
-    val WHITE = 0xFFFFFFFF.toInt()
-    val GRAY = 0xFF8A94A8.toInt()
-    val DIM = 0xFF5A6478.toInt()
+/**
+ * Домашнее задание по предмету (паре). Срок — ближайшее занятие этой пары.
+ * doneFor — дата занятия (yyyy-MM-dd), для которой задание отмечено выполненным.
+ */
+data class Homework(val lessonId: String, val text: String, val doneFor: String = "") {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("lessonId", lessonId)
+        put("text", text)
+        put("doneFor", doneFor)
+    }
 
-    fun accent(index: Int) = if (index == 1) VIOLET else CYAN
-    fun second(index: Int) = if (index == 1) CYAN else VIOLET
+    companion object {
+        fun fromJson(o: JSONObject) = Homework(
+            lessonId = o.getString("lessonId"),
+            text = o.getString("text"),
+            doneFor = o.optString("doneFor")
+        )
+    }
+}
+
+data class PaletteColors(val name: String, val primary: Int, val secondary: Int)
+
+object Palettes {
+    val all: List<PaletteColors> = listOf(
+        PaletteColors("Neon", 0xFF00E5FF.toInt(), 0xFF9B5CFF.toInt()),
+        PaletteColors("Sunset", 0xFFFF8A3D.toInt(), 0xFFFF3D7F.toInt()),
+        PaletteColors("Mint", 0xFF2EFFA5.toInt(), 0xFF00B3FF.toInt()),
+        PaletteColors("Gold", 0xFFFFD166.toInt(), 0xFFEF476F.toInt())
+    )
+
+    fun get(index: Int): PaletteColors = all.getOrElse(index) { all[0] }
 }
 
 object Fmt {
@@ -63,13 +85,10 @@ object Fmt {
 
     fun room(l: Lesson): String = if (l.room.isBlank()) "" else "каб. ${l.room}"
 
-    fun date(d: LocalDate): String =
-        String.format(Locale.ROOT, "%02d.%02d.%d", d.dayOfMonth, d.monthValue, d.year)
-
     fun join(vararg parts: String): String =
         parts.filter { it.isNotBlank() }.joinToString(" · ")
 
-    /** Оставшееся время: ЧЧ:ММ:СС или ММ:СС. */
+    /** Оставшееся время: Ч:ММ:СС или ММ:СС. */
     fun countdown(ms: Long): String {
         val total = (ms.coerceAtLeast(0L) + 999L) / 1000L
         val h = total / 3600
@@ -79,7 +98,7 @@ object Fmt {
         else String.format(Locale.ROOT, "%02d:%02d", m, s)
     }
 
-    /** Разбор "ЧЧ:ММ" (также "Ч.ММ") в минуты; null, если формат неверный. */
+    /** Разбор "ЧЧ:ММ" в минуты; null, если формат неверный. */
     fun parseTime(raw: String): Int? {
         val parts = raw.trim().replace('.', ':').split(":")
         if (parts.size != 2) return null

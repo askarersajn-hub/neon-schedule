@@ -12,14 +12,13 @@ android {
         applicationId = "com.neon.schedule"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Подпись debug-ключом, чтобы release-APK тоже можно было установить на свой телефон
             signingConfig = signingConfigs.getByName("debug")
         }
     }

@@ -1,9 +1,14 @@
 package com.neon.schedule.ui
 
+import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +21,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -37,6 +44,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.neon.schedule.data.Palettes
 
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
@@ -54,6 +63,42 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
+private fun Chip(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    dots: List<Color> = emptyList(),
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) accent else Neon.Bg)
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        dots.forEach { c ->
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(c)
+            )
+            Spacer(Modifier.size(4.dp))
+        }
+        Text(
+            label,
+            color = if (selected) Neon.Bg else accent,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
 fun SettingsScreen(vm: ScheduleViewModel) {
     val ctx = LocalContext.current
     var confirmReset by remember { mutableStateOf(false) }
@@ -61,6 +106,12 @@ fun SettingsScreen(vm: ScheduleViewModel) {
     val canExact = remember(vm.resumeTick) {
         ctx.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() ?: false
     }
+    val notifGranted = remember(vm.resumeTick) {
+        Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     Column(
         modifier = Modifier
@@ -71,42 +122,73 @@ fun SettingsScreen(vm: ScheduleViewModel) {
     ) {
         Text("Настройки", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
 
-        SectionCard("Акцентный цвет") {
+        SectionCard("Цветовая схема") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Неоновый голубой" to Neon.Cyan, "Фиолетовый" to Neon.Violet).forEachIndexed { i, (name, color) ->
-                    val selected = vm.accentIndex == i
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) color else Neon.Bg)
-                            .clickable { vm.setAccent(i) }
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            name,
-                            color = if (selected) Neon.Bg else color,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                Palettes.all.forEachIndexed { i, p ->
+                    Chip(
+                        label = p.name,
+                        selected = vm.paletteIndex == i,
+                        accent = Color(p.primary),
+                        modifier = Modifier.weight(1f),
+                        dots = listOf(Color(p.primary), Color(p.secondary)),
+                        onClick = { vm.setPalette(i) }
+                    )
                 }
             }
-            Text("Цвет применяется и в приложении, и в виджетах.", color = Neon.Gray, fontSize = 12.sp)
+            Text(
+                "Цвет применяется в приложении и в виджетах.",
+                color = Neon.Gray,
+                fontSize = 12.sp
+            )
         }
 
-        SectionCard("Точное обновление виджетов") {
-            if (canExact) {
+        SectionCard("Задания") {
+            Text("Показывать задание за:", color = Neon.Gray, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("1 день", vm.leadDays == 1, vm.accent, Modifier.weight(1f)) { vm.setLeadDays(1) }
+                Chip("2 дня", vm.leadDays == 2, vm.accent, Modifier.weight(1f)) { vm.setLeadDays(2) }
+            }
+            Text(
+                "Вечером в 20:00 придёт уведомление со списком заданий на следующие дни.",
+                color = Neon.Gray,
+                fontSize = 12.sp
+            )
+        }
+
+        SectionCard("Уведомления") {
+            if (notifGranted) {
                 Text(
-                    "Включено: виджет меняет пару ровно в момент её начала и окончания.",
+                    "Включены: за 5 минут до пары, при начале и при окончании пары, вечером — задания.",
                     color = Neon.Gray,
                     fontSize = 13.sp
                 )
             } else {
                 Text(
-                    "Сейчас виджет может менять пару с задержкой до пары минут (экономия батареи). " +
-                        "Чтобы переключение было точным, разрешите «Будильники и напоминания».",
+                    "Уведомления выключены. Разрешите их, чтобы получать сообщения о парах и заданиях.",
+                    color = Neon.Gray,
+                    fontSize = 13.sp
+                )
+                TextButton(onClick = {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }) {
+                    Text("Разрешить уведомления", color = vm.accent)
+                }
+            }
+        }
+
+        SectionCard("Точное обновление") {
+            if (canExact) {
+                Text(
+                    "Включено: виджет и уведомления срабатывают точно в момент начала и окончания пары.",
+                    color = Neon.Gray,
+                    fontSize = 13.sp
+                )
+            } else {
+                Text(
+                    "Сейчас время может сдвигаться на несколько минут (экономия батареи). " +
+                        "Для точности разрешите «Будильники и напоминания».",
                     color = Neon.Gray,
                     fontSize = 13.sp
                 )
@@ -119,22 +201,17 @@ fun SettingsScreen(vm: ScheduleViewModel) {
                             )
                         )
                     } catch (e: Exception) {
-                        // нет такого экрана на этом устройстве — оставляем неточный режим
+                        // на этом устройстве нет такого экрана — остаётся неточный режим
                     }
                 }) {
                     Text("Открыть настройки разрешения", color = vm.accent)
                 }
             }
-            Text(
-                "Обратный отсчёт тикает средствами системы, поэтому постоянной фоновой работы нет.",
-                color = Neon.Gray,
-                fontSize = 12.sp
-            )
         }
 
         SectionCard("Виджеты") {
             Text(
-                "Долгое нажатие на пустое место рабочего стола → «Виджеты» → Neon Schedule. " +
+                "Долгое нажатие на пустое место рабочего стола → «Виджеты» → UNIVO. " +
                     "Доступны размеры 4×2 и 4×4. Нажатие на виджет открывает приложение.",
                 color = Neon.Gray,
                 fontSize = 13.sp
@@ -143,14 +220,37 @@ fun SettingsScreen(vm: ScheduleViewModel) {
 
         SectionCard("Расписание") {
             Text(
-                "Редактировать пары можно на вкладке «Расписание»: нажмите на пару, чтобы изменить или удалить её, " +
-                    "или «+», чтобы добавить новую.",
+                "Нажмите на пару на вкладке «Расписание», чтобы изменить её, добавить ФИО преподавателя " +
+                    "или задание. Кнопка «+» добавляет новую пару.",
                 color = Neon.Gray,
                 fontSize = 13.sp
             )
             TextButton(onClick = { confirmReset = true }) {
                 Text("Сбросить к расписанию по умолчанию", color = Neon.Danger)
             }
+        }
+
+        SectionCard("Автор") {
+            Text("Ерсаин Асқар", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "askarersayn73@gmail.com",
+                color = vm.accent,
+                fontSize = 14.sp,
+                modifier = Modifier.clickable {
+                    try {
+                        ctx.startActivity(
+                            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:askarersayn73@gmail.com"))
+                        )
+                    } catch (e: Exception) {
+                        // нет почтового приложения
+                    }
+                }
+            )
+            Text(
+                "UNIVO — расписание, задания и уведомления для студентов. Версия 1.1.",
+                color = Neon.Gray,
+                fontSize = 12.sp
+            )
         }
 
         Spacer(Modifier.height(8.dp))
@@ -163,7 +263,7 @@ fun SettingsScreen(vm: ScheduleViewModel) {
             title = { Text("Сбросить расписание?", color = Color.White) },
             text = {
                 Text(
-                    "Все ваши изменения будут потеряны, вернётся исходное расписание.",
+                    "Все ваши изменения пар будут потеряны, вернётся исходное расписание.",
                     color = Neon.Gray
                 )
             },

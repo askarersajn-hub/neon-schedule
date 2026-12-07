@@ -92,11 +92,12 @@ fun ScheduleScreen(vm: ScheduleViewModel) {
         LessonDialog(
             initial = null,
             defaultDay = day,
+            initialHomework = "",
             accent = vm.accent,
             onDismiss = { creating = false },
-            onSave = {
-                vm.upsert(it)
-                day = it.day
+            onSave = { lesson, hw ->
+                vm.saveLesson(lesson, hw)
+                day = lesson.day
                 creating = false
             },
             onDelete = null
@@ -107,15 +108,16 @@ fun ScheduleScreen(vm: ScheduleViewModel) {
         LessonDialog(
             initial = lesson,
             defaultDay = lesson.day,
+            initialHomework = vm.homeworkText(lesson.id),
             accent = vm.accent,
             onDismiss = { editing = null },
-            onSave = {
-                vm.upsert(it)
-                day = it.day
+            onSave = { updated, hw ->
+                vm.saveLesson(updated, hw)
+                day = updated.day
                 editing = null
             },
             onDelete = {
-                vm.delete(lesson.id)
+                vm.deleteLesson(lesson.id)
                 editing = null
             }
         )
@@ -156,13 +158,14 @@ private fun NeonField(
     onChange: (String) -> Unit,
     label: String,
     accent: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
-        singleLine = true,
+        singleLine = singleLine,
         modifier = modifier,
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = Color.White,
@@ -180,18 +183,21 @@ private fun NeonField(
 fun LessonDialog(
     initial: Lesson?,
     defaultDay: Int,
+    initialHomework: String,
     accent: Color,
     onDismiss: () -> Unit,
-    onSave: (Lesson) -> Unit,
+    onSave: (Lesson, String) -> Unit,
     onDelete: (() -> Unit)?
 ) {
     var day by remember { mutableIntStateOf(initial?.day ?: defaultDay) }
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var type by remember { mutableStateOf(initial?.type ?: "") }
     var room by remember { mutableStateOf(initial?.room ?: "") }
+    var teacher by remember { mutableStateOf(initial?.teacher ?: "") }
     var note by remember { mutableStateOf(initial?.note ?: "") }
-    var start by remember { mutableStateOf(Fmt.time(initial?.startMin ?: 8 * 60 + 30)) }
-    var end by remember { mutableStateOf(Fmt.time(initial?.endMin ?: 9 * 60 + 20)) }
+    var start by remember { mutableStateOf(Fmt.time(initial?.startMin ?: (8 * 60 + 30))) }
+    var end by remember { mutableStateOf(Fmt.time(initial?.endMin ?: (9 * 60 + 20))) }
+    var homework by remember { mutableStateOf(initialHomework) }
 
     val startMin = Fmt.parseTime(start)
     val endMin = Fmt.parseTime(end)
@@ -213,6 +219,7 @@ fun LessonDialog(
             ) {
                 DayPills(day, accent) { day = it }
                 NeonField(title, { title = it }, "Предмет", accent, Modifier.fillMaxWidth())
+                NeonField(teacher, { teacher = it }, "ФИО преподавателя", accent, Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NeonField(type, { type = it }, "Тип (Л/ЛЗ/СПЗ)", accent, Modifier.weight(1f))
                     NeonField(room, { room = it }, "Кабинет", accent, Modifier.weight(1f))
@@ -222,6 +229,19 @@ fun LessonDialog(
                     NeonField(start, { start = it }, "Начало (ЧЧ:ММ)", accent, Modifier.weight(1f))
                     NeonField(end, { end = it }, "Конец (ЧЧ:ММ)", accent, Modifier.weight(1f))
                 }
+                NeonField(
+                    homework,
+                    { homework = it },
+                    "Домашнее задание (пусто — без ДЗ)",
+                    accent,
+                    Modifier.fillMaxWidth(),
+                    singleLine = false
+                )
+                Text(
+                    "Задание покажется за 1–2 дня до ближайшего занятия этой пары.",
+                    color = Neon.Gray,
+                    fontSize = 12.sp
+                )
                 if (!valid) {
                     Text(
                         "Укажите предмет и время вида 08:30; конец должен быть позже начала.",
@@ -239,13 +259,15 @@ fun LessonDialog(
                         Lesson(
                             id = initial?.id ?: UUID.randomUUID().toString(),
                             day = day,
-                            startMin = startMin!!,
-                            endMin = endMin!!,
+                            startMin = startMin ?: 0,
+                            endMin = endMin ?: 0,
                             title = title.trim(),
                             type = type.trim(),
                             room = room.trim(),
+                            teacher = teacher.trim(),
                             note = note.trim()
-                        )
+                        ),
+                        homework
                     )
                 }
             ) {
