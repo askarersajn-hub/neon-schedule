@@ -70,13 +70,13 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
-    fun setPalette(index: Int) {
+    fun changePalette(index: Int) {
         paletteIndex = index
         store.palette = index
         WidgetUpdater.updateAll(getApplication())
     }
 
-    fun setLeadDays(days: Int) {
+    fun changeLeadDays(days: Int) {
         leadDays = days.coerceIn(1, 2)
         store.leadDays = leadDays
         WidgetUpdater.updateAll(getApplication())

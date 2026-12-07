@@ -131,7 +131,7 @@ fun SettingsScreen(vm: ScheduleViewModel) {
                         accent = Color(p.primary),
                         modifier = Modifier.weight(1f),
                         dots = listOf(Color(p.primary), Color(p.secondary)),
-                        onClick = { vm.setPalette(i) }
+                        onClick = { vm.changePalette(i) }
                     )
                 }
             }
@@ -145,8 +145,8 @@ fun SettingsScreen(vm: ScheduleViewModel) {
         SectionCard("Задания") {
             Text("Показывать задание за:", color = Neon.Gray, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("1 день", vm.leadDays == 1, vm.accent, Modifier.weight(1f)) { vm.setLeadDays(1) }
-                Chip("2 дня", vm.leadDays == 2, vm.accent, Modifier.weight(1f)) { vm.setLeadDays(2) }
+                Chip("1 день", vm.leadDays == 1, vm.accent, Modifier.weight(1f)) { vm.changeLeadDays(1) }
+                Chip("2 дня", vm.leadDays == 2, vm.accent, Modifier.weight(1f)) { vm.changeLeadDays(2) }
             }
             Text(
                 "Вечером в 20:00 придёт уведомление со списком заданий на следующие дни.",
